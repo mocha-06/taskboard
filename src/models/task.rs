@@ -1,0 +1,32 @@
+use laravel::model::model;
+use laravel::prelude::Enum;
+use laravel::time::{Timestamp, civil::Date};
+use serde::{Deserialize, Serialize};
+
+#[model]
+pub struct Task {
+    pub id: u64,
+    pub title: String,
+    pub description: Option<String>,
+    pub status: Status,
+    pub priority: Priority,
+    pub due_on: Option<Date>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Status {
+    Todo,
+    Doing,
+    Done,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Priority {
+    High,
+    Medium,
+    Low,
+}
