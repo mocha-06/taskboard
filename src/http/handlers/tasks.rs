@@ -45,7 +45,7 @@ pub async fn index() -> laravel::Result<Page> {
         .get()
         .await?;
     let tags = Tag::query().order_by(Tag::name.asc()).get().await?;
-    let today = laravel::now().in_tz("Asia/Tokyo")?.date();
+    let today = Task::board_date()?;
 
     Ok(inertia::render("Tasks/Index", props! { tasks, tags, today }))
 }
@@ -58,7 +58,7 @@ pub async fn store(Valid(input): Valid<StoreTask>) -> laravel::Result<Redirect> 
     })
     .await?;
 
-    Ok(Redirect::to("/").status(303))
+    Ok(redirect!(index).status(303))
 }
 
 pub async fn update(mut task: Task, Valid(input): Valid<UpdateTask>) -> laravel::Result<Redirect> {
@@ -71,11 +71,11 @@ pub async fn update(mut task: Task, Valid(input): Valid<UpdateTask>) -> laravel:
     })
     .await?;
 
-    Ok(Redirect::to("/").status(303))
+    Ok(redirect!(index).status(303))
 }
 
 pub async fn destroy(task: Task) -> laravel::Result<Redirect> {
     task.delete().await?;
 
-    Ok(Redirect::to("/").status(303))
+    Ok(redirect!(index).status(303))
 }

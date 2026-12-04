@@ -6,11 +6,11 @@ use crate::models::{Priority, Status, Task};
 
 #[seeder]
 pub async fn demo() -> laravel::Result<()> {
-    if Task::query().count().await? > 0 {
+    if Task::query().exists().await? {
         return Ok(());
     }
 
-    let today = laravel::now().in_tz("Asia/Tokyo")?.date();
+    let today = Task::board_date()?;
     let examples = [
         (
             "紹介文の下書き",

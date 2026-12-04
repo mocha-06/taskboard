@@ -20,6 +20,12 @@ pub struct Task {
     pub tags: BelongsToMany<Tag>,
 }
 
+impl Task {
+    pub(crate) fn board_date() -> laravel::Result<Date> {
+        Ok(laravel::now().in_tz("Asia/Tokyo")?.date())
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {

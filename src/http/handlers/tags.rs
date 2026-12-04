@@ -5,6 +5,8 @@ use laravel::validation::invalid;
 
 use crate::models::Tag;
 
+use super::tasks;
+
 #[laravel::input(fills = Tag)]
 #[validate(anyone)]
 pub struct StoreTag {
@@ -14,7 +16,7 @@ pub struct StoreTag {
 
 pub async fn store(Valid(input): Valid<StoreTag>) -> laravel::Result<Redirect> {
     match create!(Tag { ..input }).await {
-        Ok(_) => Ok(Redirect::to("/").status(303)),
+        Ok(_) => Ok(redirect!(tasks::index).status(303)),
         Err(error) if db::is_unique_violation(&error) => {
             invalid!(name => "同じ名前のタグがあります。");
         }

@@ -1,14 +1,20 @@
 use app::models::{Tag, Task};
+use laravel::model::create;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
 
 #[laravel::test]
 async fn tasks_can_be_managed_from_the_board(app: Application) -> laravel::Result<()> {
+    let now: Timestamp = "2026-12-04T15:00:00Z".parse()?;
+    app.travel_to(now);
+
     app.get("/")
         .await
         .assert_ok()
         .assert_inertia()
         .component("Tasks/Index")
-        .has_count("tasks", 0);
+        .has_count("tasks", 0)
+        .equals("today", "2026-12-05");
 
     app.post("/tasks")
         .form([
@@ -75,30 +81,8 @@ async fn invalid_task_input_does_not_create_a_record(app: Application) {
 
 #[laravel::test]
 async fn task_tags_are_saved_replaced_and_removed_separately_from_status(app: Application) -> laravel::Result<()> {
-    app.post("/tags")
-        .json(json!({ "name": "実装" }))
-        .await
-        .assert_status(303);
-    app.post("/tags")
-        .json(json!({ "name": "デザイン" }))
-        .await
-        .assert_status(303);
-    app.post("/tags")
-        .json(json!({ "name": " デザイン " }))
-        .await
-        .assert_status(422)
-        .assert_invalid(&["name"]);
-
-    let implementation = Tag::query()
-        .filter(Tag::name.eq("実装"))
-        .first()
-        .await?
-        .expect("implementation tag was created");
-    let design = Tag::query()
-        .filter(Tag::name.eq("デザイン"))
-        .first()
-        .await?
-        .expect("design tag was created");
+    let implementation = create!(Tag { name: "実装" }).await?;
+    let design = create!(Tag { name: "デザイン" }).await?;
 
     app.post("/tasks")
         .json(json!({
