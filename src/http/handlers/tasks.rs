@@ -1,10 +1,11 @@
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::validation::Sometimes;
 
-use crate::models::{Priority, Status, Task};
+use crate::models::{Priority, Status, Tag, Task};
 
 #[laravel::input(fills = Task)]
 #[validate(anyone)]
@@ -16,6 +17,10 @@ pub struct StoreTask {
     pub status: Status,
     pub priority: Priority,
     pub due_on: Option<Date>,
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(distinct, each(exists(Tag::id)))]
+    pub tag_ids: Vec<u64>,
 }
 
 #[laravel::input(fills = Task)]
@@ -28,23 +33,43 @@ pub struct UpdateTask {
     pub status: Sometimes<Status>,
     pub priority: Sometimes<Priority>,
     pub due_on: Sometimes<Option<Date>>,
+    #[fill(skip)]
+    #[validate(distinct, each(exists(Tag::id)))]
+    pub tag_ids: Sometimes<Vec<u64>>,
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let tasks = Task::query().order_by(Task::id.desc()).get().await?;
+    let tasks = Task::query()
+        .with(Task::tags.query(|tags| tags.order_by(Tag::name.asc())))
+        .order_by(Task::id.desc())
+        .get()
+        .await?;
+    let tags = Tag::query().order_by(Tag::name.asc()).get().await?;
     let today = laravel::now().in_tz("Asia/Tokyo")?.date();
 
-    Ok(inertia::render("Tasks/Index", props! { tasks, today }))
+    Ok(inertia::render("Tasks/Index", props! { tasks, tags, today }))
 }
 
 pub async fn store(Valid(input): Valid<StoreTask>) -> laravel::Result<Redirect> {
-    create!(Task { ..input }).await?;
+    db::transaction(async |_| {
+        let task = create!(Task { ..&input }).await?;
+        task.tags().attach(&input.tag_ids).await?;
+        Ok(())
+    })
+    .await?;
 
     Ok(Redirect::to("/").status(303))
 }
 
 pub async fn update(mut task: Task, Valid(input): Valid<UpdateTask>) -> laravel::Result<Redirect> {
-    update!(task { ..input }).await?;
+    db::transaction(async |_| {
+        update!(task { ..&input }).await?;
+        if let Sometimes::Present(tag_ids) = &input.tag_ids {
+            task.tags().sync(tag_ids).await?;
+        }
+        Ok(())
+    })
+    .await?;
 
     Ok(Redirect::to("/").status(303))
 }

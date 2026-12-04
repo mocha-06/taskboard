@@ -153,3 +153,95 @@
     .tb-column { min-height: 0; padding: 11px; }
     .tb-card { padding: 13px; }
 }
+
+.tb-tag-sidebar {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+.tb-tag-sidebar header, .tb-heading-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.tb-tag-sidebar header {
+    justify-content: space-between;
+    padding-inline: 8px 2px;
+}
+.tb-tag-sidebar h2 {
+    color: var(--tb-muted);
+    font-size: .875rem;
+    font-weight: 700;
+}
+.tb-tag-sidebar .tb-select select { overflow: hidden; text-overflow: ellipsis; }
+.tb-heading-title { min-width: 0; gap: 12px; }
+
+.tb-card-tags, .tb-tag-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.tb-card-tags li { min-width: 0; max-width: 100%; }
+.tb-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    max-width: 100%;
+    border-radius: 6px;
+    padding: 3px 7px;
+    background: #f0ecfa;
+    color: #523a89;
+    font-size: .8125rem;
+    font-weight: 700;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.tb-heading-title .tb-tag { min-height: 32px; font-size: .875rem; }
+.tb-tag svg { flex-shrink: 0; }
+.tb-tag:hover, .tb-tag[aria-pressed='true'] { background: #e7ddfa; color: #442793; }
+
+.tb-tag-picker {
+    min-width: 0;
+    color: var(--tb-muted);
+    font-size: .875rem;
+}
+.tb-tag-picker legend { margin-bottom: 5px; font-weight: 600; }
+.tb-tag-picker .tb-tag-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid var(--tb-border);
+    border-radius: 7px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.tb-tag-option:has(:checked) {
+    background: #f0ebff;
+    border-color: #cbb9f2;
+    color: var(--tb-accent);
+}
+.tb-tag-option input[type='checkbox'] {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    min-height: 0;
+    padding: 0;
+    accent-color: var(--tb-accent);
+}
+.tb-tag-dialog { max-width: 410px; }
+
+@media (max-width: 750px) {
+    .tb-tag-sidebar {
+        grid-template-columns: auto minmax(0, 280px);
+        align-items: center;
+        justify-content: start;
+    }
+    .tb-tag-sidebar header { padding-inline: 0 2px; }
+}

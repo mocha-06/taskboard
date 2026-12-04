@@ -1,7 +1,9 @@
-use laravel::model::model;
+use laravel::model::{BelongsToMany, model};
 use laravel::prelude::Enum;
 use laravel::time::{Timestamp, civil::Date};
 use serde::{Deserialize, Serialize};
+
+use crate::models::Tag;
 
 #[model]
 pub struct Task {
@@ -13,6 +15,9 @@ pub struct Task {
     pub due_on: Option<Date>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to_many]
+    pub tags: BelongsToMany<Tag>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 type Status = 'todo' | 'doing' | 'done';
 type Priority = 'high' | 'medium' | 'low';
 type Filter = 'all' | 'overdue' | 'done';
+type Tag = { id: number; name: string };
 type Task = {
     id: number;
     title: string;
@@ -11,9 +12,10 @@ type Task = {
     status: Status;
     priority: Priority;
     due_on: string | null;
+    tags: Tag[];
 };
 type Editor = { task: Task } | { status: Status };
-type IconName = 'board' | 'clock' | 'check' | 'plus' | 'search' | 'calendar' | 'edit' | 'close' | 'chevron' | 'stack';
+type IconName = 'board' | 'clock' | 'check' | 'plus' | 'search' | 'calendar' | 'edit' | 'close' | 'chevron' | 'stack' | 'tag';
 
 const icons: Record<IconName, string> = {
     board: 'M3 5h18v14H3zM9 5v14m6-14v14',
@@ -25,6 +27,7 @@ const icons: Record<IconName, string> = {
     edit: 'm15 5 4 4M4 20l4.5-1 12-12-3.5-3.5-12 12L4 20Z',
     close: 'm6 6 12 12M18 6 6 18',
     chevron: 'm6 9 6 6 6-6',
+    tag: 'M3 4h8l10 10-7 7L3 10V4Zm4 4h.01',
     stack: 'm12 3 10 5-10 5L2 8l10-5Zm-9 9 9 4.5 9-4.5M3 16l9 4.5 9-4.5',
 };
 
@@ -60,21 +63,26 @@ function dateLabel(date: string, today: string) {
     return formatter.format(new Date(date + 'T00:00:00Z'));
 }
 
-export default function Index({ tasks, today }: { tasks: Task[]; today: string }) {
+export default function Index({ tasks, tags, today }: { tasks: Task[]; tags: Tag[]; today: string }) {
     const [filter, setFilter] = useState<Filter>('all');
     const [query, setQuery] = useState('');
     const [priority, setPriority] = useState<Priority | ''>('');
     const [editor, setEditor] = useState<Editor | null>(null);
+    const [tagId, setTagId] = useState<number | null>(null);
+    const [creatingTag, setCreatingTag] = useState(false);
+
+    const activeTag = tags.find((tag) => tag.id === tagId);
+    const taggedTasks = activeTag ? tasks.filter((task) => task.tags.some((tag) => tag.id === activeTag.id)) : tasks;
 
     const counts = {
-        all: tasks.length,
-        overdue: tasks.filter((task) => isOverdue(task, today)).length,
-        done: tasks.filter((task) => task.status === 'done').length,
+        all: taggedTasks.length,
+        overdue: taggedTasks.filter((task) => isOverdue(task, today)).length,
+        done: taggedTasks.filter((task) => task.status === 'done').length,
     };
     const progress = counts.all ? Math.round((100 * counts.done) / counts.all) : 0;
     const heading = filters.find((item) => item.id === filter)?.title;
     const term = query.trim().normalize('NFKC').toLocaleLowerCase('ja-JP');
-    const visible = tasks.filter((task) => {
+    const visible = taggedTasks.filter((task) => {
         if (filter === 'overdue' && !isOverdue(task, today)) return false;
         if (filter === 'done' && task.status !== 'done') return false;
         if (priority && task.priority !== priority) return false;
@@ -107,6 +115,22 @@ export default function Index({ tasks, today }: { tasks: Task[]; today: string }
                         </button>
                     ))}
                 </nav>
+                <section className="tb-tag-sidebar" aria-labelledby="tags-heading">
+                    <header>
+                        <h2 id="tags-heading">タグ</h2>
+                        <button className="tb-icon-button" type="button" aria-label="タグを作成" onClick={() => setCreatingTag(true)}>
+                            <Icon name="plus" />
+                        </button>
+                    </header>
+                    <div className="tb-select">
+                        <select aria-label="タグで絞り込む" value={activeTag?.id ?? ''}
+                            onChange={(event) => setTagId(event.target.value ? Number(event.target.value) : null)}>
+                            <option value="">すべてのタグ</option>
+                            {tags.map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
+                        </select>
+                        <Icon name="chevron" size={15} />
+                    </div>
+                </section>
                 <div className="tb-sidebar-date">
                     <Icon name="calendar" size={16} />
                     <time dateTime={today}>{dateLabel(today, today)}</time>
@@ -115,13 +139,21 @@ export default function Index({ tasks, today }: { tasks: Task[]; today: string }
 
             <main className="tb-main">
                 <header className="tb-heading">
-                    <h1>{heading}</h1>
+                    <div className="tb-heading-title">
+                        <h1>{heading}</h1>
+                        {activeTag && (
+                            <button className="tb-tag" type="button" aria-label={`「${activeTag.name}」の絞り込みを解除`}
+                                onClick={() => setTagId(null)}>
+                                <Icon name="tag" size={15} /> <span>{activeTag.name}</span> <Icon name="close" size={13} />
+                            </button>
+                        )}
+                    </div>
                     <button className="tb-primary" type="button" onClick={() => setEditor({ status: 'todo' })}>
                         <Icon name="plus" /> タスクを追加
                     </button>
                 </header>
 
-                <section className="tb-overview" aria-label="全体の進捗">
+                <section className="tb-overview" aria-label={activeTag ? `「${activeTag.name}」の進捗` : "全体の進捗"}>
                     <div className="tb-overview-progress">
                         <div className="tb-progress-caption">
                             <div><span className="tb-overview-label">完了率</span><strong>{progress}<span>%</span></strong></div>
@@ -131,7 +163,7 @@ export default function Index({ tasks, today }: { tasks: Task[]; today: string }
                     </div>
                     <div className="tb-overview-stat">
                         <span className="tb-stat-icon"><Icon name="board" /></span>
-                        <div><span className="tb-overview-label">進行中</span><strong>{tasks.filter((task) => task.status === 'doing').length}</strong></div>
+                        <div><span className="tb-overview-label">進行中</span><strong>{taggedTasks.filter((task) => task.status === 'doing').length}</strong></div>
                     </div>
                     <div className="tb-overview-stat">
                         <span className="tb-stat-icon tb-alert"><Icon name="clock" /></span>
@@ -175,7 +207,8 @@ export default function Index({ tasks, today }: { tasks: Task[]; today: string }
                                     </header>
                                     {items.length === 0 && <p className="tb-empty">{term || priority ? '一致するタスクはありません' : 'タスクはありません'}</p>}
                                     {items.map((task) => (
-                                        <TaskCard key={task.id} task={task} today={today} onEdit={() => setEditor({ task })} />
+                                        <TaskCard key={task.id} task={task} today={today} activeTagId={activeTag?.id} onSelectTag={setTagId}
+                                            onEdit={() => setEditor({ task })} />
                                     ))}
                                 </section>
                             );
@@ -185,17 +218,26 @@ export default function Index({ tasks, today }: { tasks: Task[]; today: string }
             </main>
 
             {editor && (
-                <TaskEditor editor={editor} onClose={() => setEditor(null)} onCreated={() => {
-                    setFilter('all');
-                    setQuery('');
-                    setPriority('');
-                }} />
+                <TaskEditor editor={editor} tags={tags} activeTagId={activeTag?.id} onClose={() => setEditor(null)}
+                    onCreated={(selectedTags) => {
+                        setFilter('all');
+                        setQuery('');
+                        setPriority('');
+                        if (activeTag && !selectedTags.includes(activeTag.id)) setTagId(null);
+                    }} />
             )}
+            {creatingTag && <TagEditor onClose={() => setCreatingTag(false)} />}
         </div>
     );
 }
 
-function TaskCard({ task, today, onEdit }: { task: Task; today: string; onEdit: () => void }) {
+function TaskCard({ task, today, activeTagId, onSelectTag, onEdit }: {
+    task: Task;
+    today: string;
+    activeTagId?: number;
+    onSelectTag: (tagId: number) => void;
+    onEdit: () => void;
+}) {
     const column = columns.find((item) => item.id === task.status)!;
     const overdue = isOverdue(task, today);
 
@@ -209,6 +251,18 @@ function TaskCard({ task, today, onEdit }: { task: Task; today: string; onEdit: 
             </div>
             <h3>{task.title}</h3>
             {task.description && <p>{task.description}</p>}
+            {task.tags.length > 0 && (
+                <ul className="tb-card-tags" aria-label="タグ">
+                    {task.tags.map((tag) => (
+                        <li key={tag.id}>
+                            <button className="tb-tag" type="button" aria-pressed={tag.id === activeTagId}
+                                aria-label={`「${tag.name}」で絞り込む`} onClick={() => onSelectTag(tag.id)}>
+                                <Icon name="tag" size={13} /> <span>{tag.name}</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
             <div className="tb-card-footer">
                 {task.due_on ? (
                     <span className="tb-due" data-overdue={overdue}>
@@ -230,10 +284,20 @@ function TaskCard({ task, today, onEdit }: { task: Task; today: string; onEdit: 
     );
 }
 
-function TaskEditor({ editor, onClose, onCreated }: { editor: Editor; onClose: () => void; onCreated: () => void }) {
+function TaskEditor({ editor, tags, activeTagId, onClose, onCreated }: {
+    editor: Editor;
+    tags: Tag[];
+    activeTagId?: number;
+    onClose: () => void;
+    onCreated: (tagIds: number[]) => void;
+}) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const task = 'task' in editor ? editor.task : null;
+    const [selectedTags, setSelectedTags] = useState(() => {
+        if (task) return task.tags.map((tag) => tag.id);
+        return activeTagId === undefined ? [] : [activeTagId];
+    });
     const status = 'status' in editor ? editor.status : editor.task.status;
     const action = task ? `/tasks/${task.id}` : '/tasks';
 
@@ -263,10 +327,15 @@ function TaskEditor({ editor, onClose, onCreated }: { editor: Editor; onClose: (
             ) : (
                 <Form action={action} method={task ? 'patch' : 'post'} options={{ preserveScroll: true }}
                     disableWhileProcessing onSuccess={() => {
-                        if (!task) onCreated();
+                        if (!task) onCreated(selectedTags);
                         onClose();
                     }}
-                    transform={(data) => ({ ...data, due_on: data.due_on || null, description: data.description || null })}>
+                    transform={(data) => ({
+                        ...data,
+                        due_on: data.due_on || null,
+                        description: data.description || null,
+                        tag_ids: selectedTags,
+                    })}>
                     {({ errors, processing }) => (
                         <>
                             <div className="tb-fields">
@@ -305,6 +374,27 @@ function TaskEditor({ editor, onClose, onCreated }: { editor: Editor; onClose: (
                                         aria-describedby={errors.due_on ? 'error-due_on' : undefined} />
                                 </label>
                                 <FieldError name="due_on" message={errors.due_on} />
+                                <fieldset className="tb-tag-picker" aria-describedby={tags.length ? undefined : 'task-tag-hint'}>
+                                    <legend>タグ</legend>
+                                    {tags.length ? (
+                                        <div className="tb-tag-options">
+                                            {tags.map((tag) => (
+                                                <label key={tag.id} className="tb-tag-option">
+                                                    <input type="checkbox" checked={selectedTags.includes(tag.id)}
+                                                        onChange={(event) => {
+                                                            const checked = event.target.checked;
+                                                            setSelectedTags((selected) => checked
+                                                                ? [...selected, tag.id]
+                                                                : selected.filter((id) => id !== tag.id));
+                                                        }} />
+                                                    <span>{tag.name}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    ) : <p id="task-tag-hint">サイドバーの「＋」からタグを作成できます。</p>}
+                                    <FieldError name="tag_ids" message={errors.tag_ids
+                                        ?? Object.entries(errors).find(([key]) => key.startsWith('tag_ids.'))?.[1]} />
+                                </fieldset>
                             </div>
                             <footer className="tb-dialog-footer">
                                 {task && <button className="tb-delete" type="button" onClick={() => setConfirmDelete(true)}>削除</button>}
@@ -315,6 +405,40 @@ function TaskEditor({ editor, onClose, onCreated }: { editor: Editor; onClose: (
                     )}
                 </Form>
             )}
+        </dialog>
+    );
+}
+
+function TagEditor({ onClose }: { onClose: () => void }) {
+    const dialog = useRef<HTMLDialogElement>(null);
+    useEffect(() => {
+        dialog.current?.showModal();
+    }, []);
+
+    return (
+        <dialog className="tb-dialog tb-tag-dialog" ref={dialog} aria-labelledby="tag-editor-title"
+            onCancel={(event) => { event.preventDefault(); onClose(); }}>
+            <header className="tb-dialog-heading">
+                <h2 id="tag-editor-title">タグを作成</h2>
+                <button className="tb-icon-button" type="button" aria-label="閉じる" onClick={onClose}><Icon name="close" /></button>
+            </header>
+            <Form action="/tags" method="post" options={{ preserveScroll: true }} disableWhileProcessing onSuccess={onClose}>
+                {({ errors, processing }) => (
+                    <>
+                        <div className="tb-fields">
+                            <label>タグ名
+                                <input name="name" placeholder="例：デザイン" required maxLength={30}
+                                    aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'error-name' : undefined} />
+                            </label>
+                            <FieldError name="name" message={errors.name} />
+                        </div>
+                        <footer className="tb-dialog-footer">
+                            <button className="tb-secondary" type="button" onClick={onClose}>キャンセル</button>
+                            <button className="tb-primary" type="submit">{processing ? '作成中…' : '作成'}</button>
+                        </footer>
+                    </>
+                )}
+            </Form>
         </dialog>
     );
 }
