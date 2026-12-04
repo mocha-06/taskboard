@@ -1,0 +1,15 @@
+{
+  "languages": {
+    "TSX": {
+      "tab_size": 4,
+      "hard_tabs": false
+    }
+  },
+  "lsp": {
+    "rust-analyzer": {
+      "binary": {
+        "ignore_system_version": true
+      }
+    }
+  }
+}
