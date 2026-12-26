@@ -8,6 +8,8 @@ use crate::models::Tag;
 #[model]
 pub struct Task {
     pub id: u64,
+    #[serde(skip)]
+    pub user_id: Option<u64>,
     pub title: String,
     pub description: Option<String>,
     pub status: Status,

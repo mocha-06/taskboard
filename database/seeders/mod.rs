@@ -1,15 +1,10 @@
-use laravel::db::seeder;
+use laravel::db;
 use laravel::model::create;
 use laravel::time::{Dates, ToSpan};
 
-use crate::models::{Priority, Status, Task};
+use crate::models::{Priority, Status, Tag, Task};
 
-#[seeder]
-pub async fn demo() -> laravel::Result<()> {
-    if Task::query().exists().await? {
-        return Ok(());
-    }
-
+pub async fn seed_board(user_id: u64) -> laravel::Result<()> {
     let today = Task::board_date()?;
     let examples = [
         (
@@ -70,16 +65,48 @@ pub async fn demo() -> laravel::Result<()> {
         ),
     ];
 
-    for (title, description, status, priority, due_on) in examples {
-        create!(Task {
-            title,
-            description: Some(description.to_owned()),
-            status,
-            priority,
-            due_on,
+    db::transaction(async |_| {
+        let planning = create!(Tag {
+            user_id: Some(user_id),
+            name: "準備"
         })
         .await?;
-    }
+        let development = create!(Tag {
+            user_id: Some(user_id),
+            name: "開発"
+        })
+        .await?;
+        let review = create!(Tag {
+            user_id: Some(user_id),
+            name: "確認"
+        })
+        .await?;
+        let tags = [
+            &planning,
+            &review,
+            &planning,
+            &review,
+            &planning,
+            &development,
+            &development,
+            &development,
+        ];
 
-    Ok(())
+        for ((title, description, status, priority, due_on), tag) in examples.into_iter().zip(tags) {
+            let task = create!(Task {
+                user_id: Some(user_id),
+                title,
+                description: Some(description.to_owned()),
+                status,
+                priority,
+                due_on,
+            })
+            .await?;
+
+            task.tags().attach(tag).await?;
+        }
+
+        Ok(())
+    })
+    .await
 }

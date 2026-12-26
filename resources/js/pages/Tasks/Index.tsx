@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { TaskCard } from '../../components/tasks/TaskCard';
@@ -15,7 +15,12 @@ const filters = [
     { id: 'done', label: '完了済み', title: '完了済みのタスク', icon: 'check' },
 ] as const;
 
-export default function Index({ tasks, tags, today }: { tasks: Task[]; tags: Tag[]; today: string }) {
+export default function Index({ tasks, tags, today, account }: {
+    tasks: Task[];
+    tags: Tag[];
+    today: string;
+    account: { email: string | null; guest: boolean };
+}) {
     const [filter, setFilter] = useState<Filter>('all');
     const [query, setQuery] = useState('');
     const [priority, setPriority] = useState<Priority | ''>('');
@@ -83,9 +88,20 @@ export default function Index({ tasks, tags, today }: { tasks: Task[]; tags: Tag
                         <TaskIcon name="chevron" size={15} />
                     </div>
                 </section>
-                <div className="tb-sidebar-date">
-                    <TaskIcon name="calendar" size={16} />
-                    <time dateTime={today}>{dateLabel(today, today)}</time>
+                <div className="tb-sidebar-footer">
+                    <div className="tb-sidebar-account">
+                        <p>{account.guest ? 'ゲスト' : account.email}</p>
+                        {account.guest && <small>有効期間は開始から24時間</small>}
+                        <Form action="/logout" method="post">
+                            {({ processing }) => (
+                                <button className="tb-secondary" type="submit" disabled={processing}>ログアウト</button>
+                            )}
+                        </Form>
+                    </div>
+                    <div className="tb-sidebar-date">
+                        <TaskIcon name="calendar" size={16} />
+                        <time dateTime={today}>{dateLabel(today, today)}</time>
+                    </div>
                 </div>
             </aside>
 
