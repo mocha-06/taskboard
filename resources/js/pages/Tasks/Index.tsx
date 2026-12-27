@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { TaskCard } from '../../components/tasks/TaskCard';
 import { TagEditor, TaskEditor, type TaskEditorState } from '../../components/tasks/TaskDialogs';
+import { SocialAccounts, type Provider } from '../../components/SocialAccounts';
 import { TaskIcon } from '../../components/tasks/TaskIcon';
 import { columns, dateLabel, isOverdue, priorities } from '../../components/tasks/taskBoard';
 import type { Priority, Tag, Task } from '../../types/task';
@@ -20,11 +21,13 @@ export default function Index({
     tags,
     today,
     account,
+    status,
 }: {
     tasks: Task[];
     tags: Tag[];
     today: string;
-    account: { email: string | null; guest: boolean };
+    account: { email: string | null; guest: boolean; providers: Provider[]; linked: Provider[] };
+    status?: string | null;
 }) {
     const [filter, setFilter] = useState<Filter>('all');
     const [query, setQuery] = useState('');
@@ -115,6 +118,12 @@ export default function Index({
                     <div className="tb-sidebar-account">
                         <p>{account.guest ? 'ゲスト' : account.email}</p>
                         {account.guest && <small>有効期間は開始から24時間</small>}
+                        {status && (
+                            <p role="status" className="tb-auth-notice">
+                                {status}
+                            </p>
+                        )}
+                        <SocialAccounts providers={account.providers} linked={account.linked} />
                         <Form action="/logout" method="post">
                             {({ processing }) => (
                                 <button className="tb-secondary" type="submit" disabled={processing}>

@@ -18,3 +18,12 @@
 
 # Local database
 /storage/app/*.sqlite*
+
+# Local OAuth and deployment overrides
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+*-private-key.pem
+client_secret_*.json

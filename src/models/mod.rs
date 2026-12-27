@@ -1,3 +1,5 @@
+mod social_account;
+pub use social_account::SocialAccount;
 mod tag;
 mod task;
 mod user;

@@ -19,7 +19,11 @@ pub struct Credentials {
 
 #[laravel::auth::page(login)]
 pub async fn create() -> Page {
-    inertia::render("Auth/Login", props! {}).clear_history()
+    inertia::render(
+        "Auth/Login",
+        props! { providers => super::social_sessions::providers() },
+    )
+    .clear_history()
 }
 
 pub async fn store(auth: Auth<User>, inertia: Inertia, Valid(input): Valid<Credentials>) -> laravel::Result<Redirect> {

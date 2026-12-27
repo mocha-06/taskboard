@@ -831,3 +831,25 @@
         margin-inline-start: auto;
     }
 }
+
+.tb-social {
+    display: grid;
+    gap: 8px;
+}
+.tb-social small {
+    color: var(--tb-muted);
+    line-height: 1.6;
+}
+.tb-social .tb-secondary,
+.tb-sidebar-account .tb-social form {
+    width: 100%;
+}
+.tb-social span {
+    color: var(--tb-accent);
+    font-weight: 600;
+}
+.tb-auth-card .tb-social {
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--tb-border);
+}

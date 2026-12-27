@@ -55,7 +55,24 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .await?;
     let today = Task::board_date()?;
     let guest = user.guest_expires_at.is_some();
-    let account = json!({ "email": (!guest).then_some(&user.email), "guest": guest });
+    let providers = if guest {
+        vec![]
+    } else {
+        super::social_sessions::providers()
+    };
+    let mut linked = Vec::new();
+    if !providers.is_empty() {
+        use crate::models::SocialAccount;
+        linked = SocialAccount::query()
+            .filter(SocialAccount::user_id.eq(user.id))
+            .get()
+            .await?
+            .into_iter()
+            .map(|link| link.provider)
+            .collect::<Vec<_>>();
+    }
+    let account =
+        json!({ "email": (!guest).then_some(&user.email), "guest": guest, "providers": providers, "linked": linked });
 
     Ok(inertia::render("Tasks/Index", props! { tasks, tags, today, account }))
 }

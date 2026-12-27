@@ -1,9 +1,10 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { SocialAccounts, type Provider } from '../../components/SocialAccounts';
 import { TaskIcon } from '../../components/tasks/TaskIcon';
 
-export default function Login() {
+export default function Login({ providers }: { providers: Provider[] }) {
     const [registering, setRegistering] = useState(false);
     const { status } = usePage<{ status?: string | null }>().props;
     const action = registering ? '/register' : '/login';
@@ -27,6 +28,7 @@ export default function Login() {
                     </p>
                 )}
 
+                <SocialAccounts providers={providers} />
                 <Form key={action} action={action} method="post">
                     {({ errors, processing }) => (
                         <fieldset className="tb-fields" disabled={processing}>
