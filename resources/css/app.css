@@ -1,7 +1,6 @@
 @import 'tailwindcss';
 @import './taskboard.css';
 
-
 @source '../js';
 
 @source not '../../src';

@@ -15,7 +15,12 @@ const filters = [
     { id: 'done', label: '完了済み', title: '完了済みのタスク', icon: 'check' },
 ] as const;
 
-export default function Index({ tasks, tags, today, account }: {
+export default function Index({
+    tasks,
+    tags,
+    today,
+    account,
+}: {
     tasks: Task[];
     tags: Tag[];
     today: string;
@@ -44,8 +49,8 @@ export default function Index({ tasks, tags, today, account }: {
         if (filter === 'done' && task.status !== 'done') return false;
         if (priority && task.priority !== priority) return false;
 
-        return [task.title, task.description].some(
-            (value) => value?.normalize('NFKC').toLocaleLowerCase('ja-JP').includes(term),
+        return [task.title, task.description].some((value) =>
+            value?.normalize('NFKC').toLocaleLowerCase('ja-JP').includes(term),
         );
     });
     const visibleColumns = columns.filter((column) => {
@@ -59,13 +64,19 @@ export default function Index({ tasks, tags, today, account }: {
             <Head title="Taskboard" />
             <aside className="tb-sidebar">
                 <div className="tb-brand">
-                    <span className="tb-logo"><TaskIcon name="stack" size={20} /></span>
+                    <span className="tb-logo">
+                        <TaskIcon name="stack" size={20} />
+                    </span>
                     <span>Taskboard</span>
                 </div>
                 <nav className="tb-navigation" aria-label="タスクの表示切り替え">
                     {filters.map((item) => (
-                        <button key={item.id} type="button" aria-pressed={filter === item.id}
-                            onClick={() => setFilter(item.id)}>
+                        <button
+                            key={item.id}
+                            type="button"
+                            aria-pressed={filter === item.id}
+                            onClick={() => setFilter(item.id)}
+                        >
                             <TaskIcon name={item.icon} />
                             <span>{item.label}</span>
                             <small>{counts[item.id]}</small>
@@ -75,15 +86,27 @@ export default function Index({ tasks, tags, today, account }: {
                 <section className="tb-tag-sidebar" aria-labelledby="tags-heading">
                     <header>
                         <h2 id="tags-heading">タグ</h2>
-                        <button className="tb-icon-button" type="button" aria-label="タグを作成" onClick={() => setCreatingTag(true)}>
+                        <button
+                            className="tb-icon-button"
+                            type="button"
+                            aria-label="タグを作成"
+                            onClick={() => setCreatingTag(true)}
+                        >
                             <TaskIcon name="plus" />
                         </button>
                     </header>
                     <div className="tb-select">
-                        <select aria-label="タグで絞り込む" value={activeTag?.id ?? ''}
-                            onChange={(event) => setTagId(event.target.value ? Number(event.target.value) : null)}>
+                        <select
+                            aria-label="タグで絞り込む"
+                            value={activeTag?.id ?? ''}
+                            onChange={(event) => setTagId(event.target.value ? Number(event.target.value) : null)}
+                        >
                             <option value="">すべてのタグ</option>
-                            {tags.map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
+                            {tags.map((tag) => (
+                                <option key={tag.id} value={tag.id}>
+                                    {tag.name}
+                                </option>
+                            ))}
                         </select>
                         <TaskIcon name="chevron" size={15} />
                     </div>
@@ -94,7 +117,9 @@ export default function Index({ tasks, tags, today, account }: {
                         {account.guest && <small>有効期間は開始から24時間</small>}
                         <Form action="/logout" method="post">
                             {({ processing }) => (
-                                <button className="tb-secondary" type="submit" disabled={processing}>ログアウト</button>
+                                <button className="tb-secondary" type="submit" disabled={processing}>
+                                    ログアウト
+                                </button>
                             )}
                         </Form>
                     </div>
@@ -110,9 +135,14 @@ export default function Index({ tasks, tags, today, account }: {
                     <div className="tb-heading-title">
                         <h1>{heading}</h1>
                         {activeTag && (
-                            <button className="tb-tag" type="button" aria-label={`「${activeTag.name}」の絞り込みを解除`}
-                                onClick={() => setTagId(null)}>
-                                <TaskIcon name="tag" size={15} /> <span>{activeTag.name}</span> <TaskIcon name="close" size={13} />
+                            <button
+                                className="tb-tag"
+                                type="button"
+                                aria-label={`「${activeTag.name}」の絞り込みを解除`}
+                                onClick={() => setTagId(null)}
+                            >
+                                <TaskIcon name="tag" size={15} /> <span>{activeTag.name}</span>{' '}
+                                <TaskIcon name="close" size={13} />
                             </button>
                         )}
                     </div>
@@ -121,37 +151,69 @@ export default function Index({ tasks, tags, today, account }: {
                     </button>
                 </header>
 
-                <section className="tb-overview" aria-label={activeTag ? `「${activeTag.name}」の進捗` : "全体の進捗"}>
+                <section className="tb-overview" aria-label={activeTag ? `「${activeTag.name}」の進捗` : '全体の進捗'}>
                     <div className="tb-overview-progress">
                         <div className="tb-progress-caption">
-                            <div><span className="tb-overview-label">完了率</span><strong>{progress}<span>%</span></strong></div>
-                            <span>{counts.done} / {counts.all} 件完了</span>
+                            <div>
+                                <span className="tb-overview-label">完了率</span>
+                                <strong>
+                                    {progress}
+                                    <span>%</span>
+                                </strong>
+                            </div>
+                            <span>
+                                {counts.done} / {counts.all} 件完了
+                            </span>
                         </div>
                         <progress aria-label="タスクの完了率" max={100} value={progress} />
                     </div>
                     <div className="tb-overview-stat">
-                        <span className="tb-stat-icon"><TaskIcon name="board" /></span>
-                        <div><span className="tb-overview-label">進行中</span><strong>{taggedTasks.filter((task) => task.status === 'doing').length}</strong></div>
+                        <span className="tb-stat-icon">
+                            <TaskIcon name="board" />
+                        </span>
+                        <div>
+                            <span className="tb-overview-label">進行中</span>
+                            <strong>{taggedTasks.filter((task) => task.status === 'doing').length}</strong>
+                        </div>
                     </div>
                     <div className="tb-overview-stat">
-                        <span className="tb-stat-icon tb-alert"><TaskIcon name="clock" /></span>
-                        <div><span className="tb-overview-label">期限切れ</span><strong>{counts.overdue}</strong></div>
+                        <span className="tb-stat-icon tb-alert">
+                            <TaskIcon name="clock" />
+                        </span>
+                        <div>
+                            <span className="tb-overview-label">期限切れ</span>
+                            <strong>{counts.overdue}</strong>
+                        </div>
                     </div>
                 </section>
 
                 <section aria-label="タスク一覧">
                     <div className="tb-toolbar">
-                        <span className="tb-results" aria-live="polite">{visible.length} 件のタスク</span>
+                        <span className="tb-results" aria-live="polite">
+                            {visible.length} 件のタスク
+                        </span>
                         <label className="tb-search">
                             <TaskIcon name="search" size={17} />
-                            <input type="search" value={query} placeholder="タスクを検索" aria-label="タスクを検索"
-                                onChange={(event) => setQuery(event.target.value)} />
+                            <input
+                                type="search"
+                                value={query}
+                                placeholder="タスクを検索"
+                                aria-label="タスクを検索"
+                                onChange={(event) => setQuery(event.target.value)}
+                            />
                         </label>
                         <label className="tb-select">
-                            <select aria-label="優先度で絞り込む" value={priority}
-                                onChange={(event) => setPriority(event.target.value as Priority | '')}>
+                            <select
+                                aria-label="優先度で絞り込む"
+                                value={priority}
+                                onChange={(event) => setPriority(event.target.value as Priority | '')}
+                            >
                                 <option value="">すべての優先度</option>
-                                {Object.entries(priorities).map(([value, label]) => <option key={value} value={value}>優先度：{label}</option>)}
+                                {Object.entries(priorities).map(([value, label]) => (
+                                    <option key={value} value={value}>
+                                        優先度：{label}
+                                    </option>
+                                ))}
                             </select>
                             <TaskIcon name="chevron" size={15} />
                         </label>
@@ -167,16 +229,30 @@ export default function Index({ tasks, tags, today, account }: {
                                         <h2 id={`column-${column.id}`}>{column.label}</h2>
                                         <span className="tb-count">{items.length}</span>
                                         {filter === 'all' && (
-                                            <button className="tb-icon-button" type="button" aria-label={`${column.label}にタスクを追加`}
-                                                onClick={() => setEditor({ status: column.id })}>
+                                            <button
+                                                className="tb-icon-button"
+                                                type="button"
+                                                aria-label={`${column.label}にタスクを追加`}
+                                                onClick={() => setEditor({ status: column.id })}
+                                            >
                                                 <TaskIcon name="plus" />
                                             </button>
                                         )}
                                     </header>
-                                    {items.length === 0 && <p className="tb-empty">{term || priority ? '一致するタスクはありません' : 'タスクはありません'}</p>}
+                                    {items.length === 0 && (
+                                        <p className="tb-empty">
+                                            {term || priority ? '一致するタスクはありません' : 'タスクはありません'}
+                                        </p>
+                                    )}
                                     {items.map((task) => (
-                                        <TaskCard key={task.id} task={task} today={today} activeTagId={activeTag?.id} onSelectTag={setTagId}
-                                            onEdit={() => setEditor({ task })} />
+                                        <TaskCard
+                                            key={task.id}
+                                            task={task}
+                                            today={today}
+                                            activeTagId={activeTag?.id}
+                                            onSelectTag={setTagId}
+                                            onEdit={() => setEditor({ task })}
+                                        />
                                     ))}
                                 </section>
                             );
@@ -186,13 +262,18 @@ export default function Index({ tasks, tags, today, account }: {
             </main>
 
             {editor && (
-                <TaskEditor editor={editor} tags={tags} activeTagId={activeTag?.id} onClose={() => setEditor(null)}
+                <TaskEditor
+                    editor={editor}
+                    tags={tags}
+                    activeTagId={activeTag?.id}
+                    onClose={() => setEditor(null)}
                     onCreated={(selectedTags) => {
                         setFilter('all');
                         setQuery('');
                         setPriority('');
                         if (activeTag && !selectedTags.includes(activeTag.id)) setTagId(null);
-                    }} />
+                    }}
+                />
             )}
             {creatingTag && <TagEditor onClose={() => setCreatingTag(false)} />}
         </div>

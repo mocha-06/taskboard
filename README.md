@@ -63,9 +63,12 @@ Laravel CLI が `package.json` の開発スクリプトを実行し、Rust サ�
 
 ## テスト
 
+フロントは `npm run lint` で整形と静的解析をまとめて検査します。自動修正は `npm run lint:fix` で実行できます。既存の `check` と `check:fix` も同じ設定を使います。
+
 ```bash
 cargo test
 cargo fmt --check
+npm run lint
 npm run types:check
 npm run build
 ```

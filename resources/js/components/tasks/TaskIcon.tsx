@@ -1,4 +1,15 @@
-type IconName = 'board' | 'clock' | 'check' | 'plus' | 'search' | 'calendar' | 'edit' | 'close' | 'chevron' | 'stack' | 'tag';
+type IconName =
+    | 'board'
+    | 'clock'
+    | 'check'
+    | 'plus'
+    | 'search'
+    | 'calendar'
+    | 'edit'
+    | 'close'
+    | 'chevron'
+    | 'stack'
+    | 'tag';
 
 const icons: Record<IconName, string> = {
     board: 'M3 5h18v14H3zM9 5v14m6-14v14',
@@ -16,8 +27,17 @@ const icons: Record<IconName, string> = {
 
 export function TaskIcon({ name, size = 18 }: { name: IconName; size?: number }) {
     return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
-            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
             <path d={icons[name]} />
         </svg>
     );

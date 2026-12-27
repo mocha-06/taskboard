@@ -8,7 +8,12 @@ export const columns = [
 export const priorities = { high: '高', medium: '中', low: '低' };
 
 const dateFormat = new Intl.DateTimeFormat('ja-JP', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const dateWithYear = new Intl.DateTimeFormat('ja-JP', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const dateWithYear = new Intl.DateTimeFormat('ja-JP', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+});
 
 export function isOverdue(task: Task, today: string) {
     return task.status !== 'done' && task.due_on !== null && task.due_on < today;

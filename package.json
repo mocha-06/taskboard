@@ -10,6 +10,8 @@
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",
         "types:check": "tsc --noEmit",
+        "lint": "npm run check --",
+        "lint:fix": "npm run check:fix --",
         "check": "vp check",
         "check:fix": "vp check --fix"
     },
