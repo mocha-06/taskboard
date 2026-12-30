@@ -21,7 +21,11 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
+            if config.app.env.is_production() && config.section::<crate::config::services::Render>().enabled {
+                // Only Render's ingress terminates HTTPS for this service.
+                middleware.trust_proxies(["*"]);
+            }
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });

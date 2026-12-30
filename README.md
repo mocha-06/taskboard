@@ -4,6 +4,8 @@ Laravel Rust で作った、個人開発向けのかんばんボードです。�
 
 ![サンプルのタスクが入った Taskboard の画面](docs/taskboard.png)
 
+認証・データの分離・期限切れ処理を Rust で実装しています。[仕様](SPEC.md)と[設計](DESIGN.md)に判断理由を、[HTTP テスト](tests/social.rs)に外部アカウントの付け替えを拒否する例をまとめています。
+
 ## できること
 
 - メールアドレスとパスワードで自分専用のボードを使う。登録せずに試すときはログイン画面からゲストとして開始する
@@ -72,6 +74,16 @@ npm run lint
 npm run types:check
 npm run build
 ```
+
+## Render Free と Neon Free で公開する
+
+1. Neon に公開専用の PostgreSQL を作り、直接接続用の URI の SSL 設定を `sslmode=verify-full` にします。接続先と証明書を検証します。
+2. Render で [render.yaml](render.yaml) を使い、Web Service が Free であることとワークスペースの課金設定を確認します。公開用の `APP_KEY` は信頼できる端末で `cargo run -- key:generate --show` を使って新規生成し、`DATABASE_URL` とともに Render の環境変数に設定します。値は非公開で保管し、再デプロイ時も同じ鍵を使います。
+3. 起動時にマイグレーションを適用し、HTTP サーバーとスケジューラを実行します。公開 URL は Render の `RENDER_EXTERNAL_URL` から取得します。独自ドメインの場合は `APP_URL` で指定します。
+4. 公開 URL を使い、下記の OAuth 設定を本番専用に作成します。Render で各社の ID とシークレットを設定して再デプロイします。
+5. `/up` と `/login`、ゲスト利用、各ログイン方法、再起動後のタスクとタグ保持を確認します。更新時は Render の手動デプロイを使います。
+
+無料枠では休止後の初回表示に時間がかかります。ゲストは24時間で利用できなくなり、休止中に期限が来たデータは再開後の定期処理で削除されます。ワークスペース内の無料稼働時間、転送量、ビルド時間と DB の利用量を確認してください。[Render の無料枠](https://render.com/docs/free)・[Neon のプラン](https://neon.com/docs/introduction/plans)
 
 ## ライセンス
 

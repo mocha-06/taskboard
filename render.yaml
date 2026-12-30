@@ -1,0 +1,45 @@
+services:
+    - type: web
+      name: taskboard
+      runtime: docker
+      plan: free
+      region: singapore
+      autoDeployTrigger: 'off'
+      healthCheckPath: /up
+      envVars:
+          - key: APP_NAME
+            value: Taskboard
+          - key: APP_ENV
+            value: production
+          - key: APP_DEBUG
+            value: 'false'
+          - key: APP_KEY
+            sync: false
+          - key: DB_CONNECTION
+            value: postgres
+          - key: DATABASE_URL
+            sync: false
+          - key: DB_MAX_CONNECTIONS
+            value: '4'
+          - key: SESSION_DRIVER
+            value: database
+          - key: SESSION_ENCRYPT
+            value: 'true'
+          - key: SESSION_SECURE_COOKIE
+            value: 'true'
+          - key: SESSION_SAME_SITE
+            value: lax
+          - key: CACHE_STORE
+            value: database
+          - key: LOG_CHANNEL
+            value: stderr
+          - key: LOG_LEVEL
+            value: warn
+          - key: GOOGLE_CLIENT_ID
+            sync: false
+          - key: GOOGLE_CLIENT_SECRET
+            sync: false
+          - key: GITHUB_CLIENT_ID
+            sync: false
+          - key: GITHUB_CLIENT_SECRET
+            sync: false

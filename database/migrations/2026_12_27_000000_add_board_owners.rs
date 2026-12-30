@@ -1,4 +1,4 @@
-use laravel::db::AnyTransaction;
+use laravel::db::{AnyTransaction, Driver};
 
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
@@ -7,13 +7,23 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
         })
         .await?;
 
-    // SQLite can add nullable inline references without rebuilding the pivot's parent tables.
-    tx.query("ALTER TABLE tasks ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE")
-        .statement()
-        .await?;
-    tx.query("ALTER TABLE tags ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE")
-        .statement()
-        .await?;
+    if tx.driver() == Driver::Sqlite {
+        // Inline references avoid rebuilding the existing pivot's parent tables.
+        tx.query("ALTER TABLE tasks ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE")
+            .statement()
+            .await?;
+        tx.query("ALTER TABLE tags ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE")
+            .statement()
+            .await?;
+    } else {
+        for table in ["tasks", "tags"] {
+            tx.schema()
+                .alter(table, |table| {
+                    table.foreign_id("user_id").nullable().constrained().cascade_on_delete();
+                })
+                .await?;
+        }
+    }
 
     tx.schema()
         .alter("tasks", |table| {

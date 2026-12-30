@@ -1,6 +1,14 @@
 # Taskboard の設計
 
-[仕様](SPEC.md)に沿い、Laravel Rust のセッション認証と SQLite、Inertia と React を使う。
+[仕様](SPEC.md)に沿い、Laravel Rust のセッション認証と Inertia、React を使う。開発には SQLite、公開環境には PostgreSQL を使う。
+
+## Render と Neon
+
+Render Free のファイルは休止・再デプロイ時に消えるため、アカウント、ボード、セッション、キャッシュを Neon Free に保存する。新しい本番DBに起動時にマイグレーションを適用し、同一コンテナで HTTP サーバーとスケジューラを動かす。休止中のゲストはアクセス時に期限を照合し、再開後の定期処理で削除する。
+
+本番の Render 上でのみプロキシの転送ヘッダーを信頼する。公開URLとOAuthの戻り先を固定し、セッションCookieはHTTPS専用にする。ビルドにローカルの設定やDBを含めない。検証では空のPostgreSQLへの移行と再実行、再起動後のデータ、HTTPS経由の認証、期限切れ処理を確認する。
+
+## アプリケーション
 
 フロントの整形と静的解析は `vite.config.ts` に集約する。単独の Lint では改行やインデントのずれを検知できないため、`npm run lint` から既存の `check` を呼び、Vite+ で整形と型情報を使った静的解析を両方実行する。`npm run lint:fix` の後で再検査し、追加の修正が不要なことを確認する。
 
