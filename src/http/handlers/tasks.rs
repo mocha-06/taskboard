@@ -41,7 +41,7 @@ pub struct UpdateTask {
     pub tag_ids: Sometimes<Vec<u64>>,
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub async fn index(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Page> {
     let tasks = Task::query()
         .filter(Task::user_id.eq(user.id))
         .with(Task::tags.query(|tags| tags.filter(Tag::user_id.eq(user.id)).order_by(Tag::name.asc())))
@@ -60,19 +60,15 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     } else {
         super::social_sessions::providers()
     };
-    let mut linked = Vec::new();
-    if !providers.is_empty() {
-        use crate::models::SocialAccount;
-        linked = SocialAccount::query()
-            .filter(SocialAccount::user_id.eq(user.id))
-            .get()
-            .await?
-            .into_iter()
-            .map(|link| link.provider)
-            .collect::<Vec<_>>();
-    }
-    let account =
-        json!({ "email": (!guest).then_some(&user.email), "guest": guest, "providers": providers, "linked": linked });
+    let linked = super::social_links::active(user.id, &providers).await?;
+    let account = json!({
+        "email": (!guest).then_some(&user.email),
+        "guest": guest,
+        "deleteNonce": session.pull::<String>("delete_nonce"),
+        "providers": providers,
+        "linked": linked,
+        "canUnlink": super::social_links::can_unlink(&linked),
+    });
 
     Ok(inertia::render("Tasks/Index", props! { tasks, tags, today, account }))
 }

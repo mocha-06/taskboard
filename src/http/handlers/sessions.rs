@@ -18,10 +18,13 @@ pub struct Credentials {
 }
 
 #[laravel::auth::page(login)]
-pub async fn create() -> Page {
+pub async fn create(session: Session) -> Page {
     inertia::render(
         "Auth/Login",
-        props! { providers => super::social_sessions::providers() },
+        props! {
+            providers => super::social_sessions::providers(),
+            linkProvider => session.get::<String>("link_provider"),
+        },
     )
     .clear_history()
 }

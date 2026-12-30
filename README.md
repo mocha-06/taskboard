@@ -91,6 +91,12 @@ npm run build
 
 Laravel Rust スターターの [MIT ライセンス](LICENSE.md) を同梱しています。
 
+## アカウント設定
+
+- Google・GitHub の両方を連携すると、片方を選んで解除できます。パスワードがある場合も、最後の連携は残ります。連携解除でタスクやタグは消えません。
+- 「アカウントを削除」では、登録時のパスワードまたは連携済みサービスで本人確認し、「削除」と入力して確定します。外部認証後の確認は5分間有効です。
+- 削除すると、その人のボード、タグ、連携、全端末のログインセッションが消え、アプリから復元できません。Google・GitHub のアカウントや各サービス側の許可は残ります。
+
 ## Google・GitHub ログイン（任意）
 
 既存環境では SQLite をバックアップしてから `cargo run -- migrate` を実行します。両方とも未設定ならメール認証とゲストだけが表示されます。
@@ -98,6 +104,6 @@ Laravel Rust スターターの [MIT ライセンス](LICENSE.md) を同梱し�
 1. [Google Cloud](https://console.cloud.google.com/apis/credentials) でウェブアプリ用の OAuth クライアント、または [GitHub Developer Settings](https://github.com/settings/developers) で OAuth App を作成します。開発用と公開用は分けます。
 2. `APP_URL=http://localhost:8000` で開発する場合、Google に `http://localhost:8000/auth/google/callback`、GitHub に `http://localhost:8000/auth/github/callback` を登録します。ブラウザでも同じホストを使います。
 3. 有効にするサービスの `GOOGLE_CLIENT_ID` と `GOOGLE_CLIENT_SECRET`、または `GITHUB_CLIENT_ID` と `GITHUB_CLIENT_SECRET` をサーバーの環境変数か Git 管理外のローカル `.env` に設定して再起動します。値はチャットや `.env.example` に貼らず、`VITE_` 接頭辞も付けません。
-4. ログイン画面で「Googleで続ける」または「GitHubで続ける」を選び、同意後に空のボードが開くこと、ログアウトして再度同じボードに戻れることを確認します。既存ユーザーは先に通常の方法でログインし、ボードから「Googleと連携」または「GitHubと連携」を選びます。同じ確認済みメールを使用してください。ゲストは連携できません。
+4. ログイン画面で「Googleで続ける」または「GitHubで続ける」を選び、同意後に空のボードが開くこと、ログアウトして再度同じボードに戻れることを確認します。既存ユーザーは先に通常の方法でログインし、ボードの「アカウント設定」から「Googleと連携」または「GitHubと連携」を選びます。同じ確認済みメールを使用してください。ゲストは連携できません。
 
 公開時は HTTPS の公開URLに合わせて `APP_URL` と各コールバックを設定し、`APP_DEBUG=false`、`SESSION_SECURE_COOKIE=true`、`SESSION_SAME_SITE=lax`、`SESSION_ENCRYPT=true` を使用します。プロキシや監視サービスを含め、コールバックのクエリ文字列、Cookie、認証ヘッダーをログに残さないよう設定してください。秘密情報が漏れた場合は提供元で失効・再発行してください。

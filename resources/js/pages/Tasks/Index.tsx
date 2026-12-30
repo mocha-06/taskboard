@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { TaskCard } from '../../components/tasks/TaskCard';
 import { TagEditor, TaskEditor, type TaskEditorState } from '../../components/tasks/TaskDialogs';
-import { SocialAccounts, type Provider } from '../../components/SocialAccounts';
+import { AccountSettings, type Account } from '../../components/AccountSettings';
 import { TaskIcon } from '../../components/tasks/TaskIcon';
 import { columns, dateLabel, isOverdue, priorities } from '../../components/tasks/taskBoard';
 import type { Priority, Tag, Task } from '../../types/task';
@@ -26,7 +26,7 @@ export default function Index({
     tasks: Task[];
     tags: Tag[];
     today: string;
-    account: { email: string | null; guest: boolean; providers: Provider[]; linked: Provider[] };
+    account: Account;
     status?: string | null;
 }) {
     const [filter, setFilter] = useState<Filter>('all');
@@ -123,7 +123,7 @@ export default function Index({
                                 {status}
                             </p>
                         )}
-                        <SocialAccounts providers={account.providers} linked={account.linked} />
+                        <AccountSettings account={account} />
                         <Form action="/logout" method="post">
                             {({ processing }) => (
                                 <button className="tb-secondary" type="submit" disabled={processing}>

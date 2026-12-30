@@ -78,10 +78,18 @@ async fn existing_email_requires_explicit_signed_in_link(app: Application) {
         social::User::fake("42").verified_email("me@example.com"),
     );
     let start = app.post("/auth/github/redirect").await;
-    app.get("/auth/github/callback")
-        .with_cookies_from(&start)
+    let refused = app.get("/auth/github/callback").with_cookies_from(&start).await;
+    refused.assert_redirect_to("/login");
+    let login = app.get("/login").with_cookies_from(&refused).await;
+    login
+        .assert_inertia()
+        .component("Auth/Login")
+        .equals("linkProvider", "github");
+    app.get("/login")
+        .with_cookies_from(&login)
         .await
-        .assert_redirect_to("/login");
+        .assert_inertia()
+        .equals("linkProvider", None::<String>);
     app.assert_database_count("social_accounts", 0).await;
     let link = app.post("/auth/github/link").with_cookies_from(&registration).await;
     let linked = app.get("/auth/github/callback").with_cookies_from(&link).await;
@@ -105,10 +113,16 @@ async fn rejects_unverified_cancelled_and_expired_flows(app: Application) {
     );
     for provider in ["github", "google"] {
         let start = app.post(format!("/auth/{provider}/redirect")).await;
-        app.get(format!("/auth/{provider}/callback"))
+        let refused = app
+            .get(format!("/auth/{provider}/callback"))
             .with_cookies_from(&start)
+            .await;
+        refused.assert_redirect_to("/login");
+        app.get("/login")
+            .with_cookies_from(&refused)
             .await
-            .assert_redirect_to("/login");
+            .assert_inertia()
+            .equals("linkProvider", None::<String>);
     }
     let _fake = fake.with(
         Provider::GOOGLE,

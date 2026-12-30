@@ -29,15 +29,22 @@ fn intent_key(provider: &Provider) -> laravel::Result<String> {
     Ok(format!("board_oauth.{provider}"))
 }
 
-fn start(provider: Provider, session: Session, owner: Option<u64>) -> laravel::Result<Redirect> {
+#[derive(serde::Serialize, serde::Deserialize)]
+enum Intent {
+    Login,
+    Link(u64),
+    VerifyDeletion(u64),
+}
+
+fn start(provider: Provider, session: Session, intent: Intent) -> laravel::Result<Redirect> {
     let key = intent_key(&provider)?;
     let response = social::redirect(provider)?;
-    session.put(&key, (owner, laravel::now().timestamp().as_second()));
+    session.put(&key, (intent, laravel::now().timestamp().as_second()));
     Ok(response.with_header("cache-control", "no-store"))
 }
 
 pub async fn login(Params(provider): Params<Provider>, session: Session) -> laravel::Result<Redirect> {
-    start(provider, session, None)
+    start(provider, session, Intent::Login)
 }
 
 pub async fn link(
@@ -48,7 +55,24 @@ pub async fn link(
     if user.guest_expires_at.is_some() {
         return Err(laravel::abort(403));
     }
-    start(provider, session, Some(user.id))
+    start(provider, session, Intent::Link(user.id))
+}
+
+pub async fn verify(
+    Params(provider): Params<Provider>,
+    session: Session,
+    Authenticated(user): Authenticated<User>,
+) -> laravel::Result<Redirect> {
+    if user.guest_expires_at.is_some()
+        || SocialAccount::query()
+            .filter(SocialAccount::user_id.eq(user.id) & SocialAccount::provider.eq(provider.as_str()))
+            .first()
+            .await?
+            .is_none()
+    {
+        return Err(laravel::abort(403));
+    }
+    start(provider, session, Intent::VerifyDeletion(user.id))
 }
 
 pub async fn callback(
@@ -66,17 +90,24 @@ pub async fn callback(
     }
     .with_header("cache-control", "no-store")
     .with_header("referrer-policy", "no-referrer");
-    let intent: Option<(Option<u64>, i64)> = session.pull(&key);
-    if !intent.is_some_and(|(owner, started)| {
+    let intent = session.pull::<(Intent, i64)>(&key).filter(|(intent, started)| {
+        let owner = match intent {
+            Intent::Login => None,
+            Intent::Link(id) | Intent::VerifyDeletion(id) => Some(*id),
+        };
         owner == current.as_ref().map(|u| u.id)
+            && !current.as_ref().is_some_and(|u| u.guest_expires_at.is_some())
             && (0..600).contains(&(laravel::now().timestamp().as_second() - started))
-    }) || current.as_ref().is_some_and(|u| u.guest_expires_at.is_some())
-    {
+    });
+    let Some((intent, _)) = intent else {
         return Ok(back.with("status", "認証の有効期限が切れました。もう一度お試しください。"));
-    }
+    };
     let Ok(profile) = social::user(provider).await else {
         return Ok(back.with("status", "認証が完了しませんでした。もう一度お試しください。"));
     };
+    if let Intent::VerifyDeletion(id) = intent {
+        return super::accounts::verify_link(id, &profile, session, back).await;
+    }
     let linking = current.is_some();
     let result = db::transaction(async |_| resolve(&profile, current).await).await;
     let user = match result {
@@ -84,10 +115,13 @@ pub async fn callback(
         other => other?,
     };
     let Some(user) = user else {
+        if !linking && profile.verified_email().is_some() {
+            return Ok(back.with("link_provider", profile.provider.as_str().to_owned()));
+        }
         let message = if linking {
             "連携できませんでした。登録済みのメールと同じ確認済みアドレスをお使いください。"
         } else {
-            "確認済みメールが必要です。登録済みの場合は従来の方法でログイン後に連携してください。"
+            "メールアドレスを確認できませんでした。認証先でメールアドレスの確認を済ませてから、もう一度お試しください。"
         };
         return Ok(back.with("status", message));
     };

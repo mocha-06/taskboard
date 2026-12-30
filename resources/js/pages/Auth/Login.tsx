@@ -1,10 +1,10 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { SocialAccounts, type Provider } from '../../components/SocialAccounts';
+import { LinkNotice, SocialAccounts, type Provider } from '../../components/SocialAccounts';
 import { TaskIcon } from '../../components/tasks/TaskIcon';
 
-export default function Login({ providers }: { providers: Provider[] }) {
+export default function Login({ providers, linkProvider }: { providers: Provider[]; linkProvider: Provider | null }) {
     const [registering, setRegistering] = useState(false);
     const { status } = usePage<{ status?: string | null }>().props;
     const action = registering ? '/register' : '/login';
@@ -28,6 +28,7 @@ export default function Login({ providers }: { providers: Provider[] }) {
                     </p>
                 )}
 
+                {linkProvider && <LinkNotice provider={linkProvider} />}
                 <SocialAccounts providers={providers} />
                 <Form key={action} action={action} method="post">
                     {({ errors, processing }) => (

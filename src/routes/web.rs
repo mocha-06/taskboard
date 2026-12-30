@@ -2,7 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
-use crate::http::handlers::{guest_sessions, registrations, sessions, social_sessions, tags, tasks};
+use crate::http::handlers::{
+    accounts, guest_sessions, registrations, sessions, social_links, social_sessions, tags, tasks,
+};
 use crate::http::middleware::enforce_guest_expiry;
 
 pub fn routes(route: &mut Router) {
@@ -32,6 +34,13 @@ pub fn routes(route: &mut Router) {
             route
                 .post("/auth/{provider}/link", social_sessions::link)
                 .middleware(Throttle::per_minute(10).bucket("oauth-link"));
+            route.delete("/auth/{provider}/link", social_links::destroy);
+            route
+                .post("/account/verify/{provider}", social_sessions::verify)
+                .middleware(Throttle::per_minute(5).bucket("delete-verify"));
+            route
+                .delete("/account", accounts::destroy)
+                .middleware(Throttle::per_minute(5).bucket("delete-account"));
             route.get("/", tasks::index);
             route.post("/tags", tags::store);
             route.post("/tasks", tasks::store);
