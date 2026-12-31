@@ -79,6 +79,8 @@ npm run build
 
 ## Render Free と Neon Free で公開する
 
+**すでに公開済みの場合**は[本番の更新手順](docs/deployment.md)を参照してください。自動デプロイはオフです。以下は新しい環境を作るときの手順です。
+
 1. Neon に公開専用の PostgreSQL を作り、直接接続用の URI の SSL 設定を `sslmode=verify-full` にします。接続先と証明書を検証します。
 2. Render で [render.yaml](render.yaml) を使い、Web Service が Free であることとワークスペースの課金設定を確認します。公開用の `APP_KEY` は信頼できる端末で `cargo run -- key:generate --show` を使って新規生成し、`DATABASE_URL` とともに Render の環境変数に設定します。値は非公開で保管し、再デプロイ時も同じ鍵を使います。
 3. 起動時にマイグレーションを適用し、HTTP サーバーとスケジューラを実行します。公開 URL は Render の `RENDER_EXTERNAL_URL` から取得します。独自ドメインの場合は `APP_URL` で指定します。
